@@ -23,6 +23,9 @@ jobs:
       github.event_name == 'pull_request_target' ||
       (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
     steps:
-      - uses: FIXFIBER/slopgate@main
+      # ./ resolves to the action at the root of this repository, on the default
+      # branch. If you copied this file into your own repo, replace it with
+      #   uses: FIXFIBER/slopgate@v1
+      - uses: ./
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
