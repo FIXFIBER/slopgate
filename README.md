@@ -32,30 +32,9 @@ Because an AI reviewer produces *another* wall of text nobody reads, and it can 
 
 That is it. No app to install, no server to run, no database, no data leaves GitHub.
 
-```yaml
-name: Slopgate
-on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-  issue_comment:
-    types: [created]
-permissions:
-  contents: read
-  pull-requests: write
-  checks: write
-jobs:
-  gate:
-    runs-on: ubuntu-latest
-    if: >
-      github.event_name == 'pull_request_target' ||
-      (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
-    steps:
-      - uses: FIXFIBER/slopgate@main
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-```
+The shipped workflow runs `pull_request` plus `issue_comment`, in two jobs. It checks out the **base** commit only and runs `node index.js` from it — the PR's code is never fetched and never executed, only its diff is read over the API.
 
-`pull_request_target` is used deliberately: the action **only reads the diff over the API and never checks out or executes PR code**, and it means the gate also works on pull requests from forks. There is no `actions/checkout` step anywhere in it.
+For pull requests from forks a fork's token is read-only, so the bot cannot comment there. If you need fork PRs gated, switch the event to `pull_request_target` and keep the checkout pinned to the base SHA.
 
 ## Signal set
 
@@ -115,7 +94,7 @@ Passing means the check turns green. A human still has to approve the PR — Slo
 - It cannot tell whether a model wrote the code. Nothing can.
 - It can be gamed by someone who reads the diff and writes plausible prose. **That is the win** — reading the diff is the behaviour we are buying.
 - The questions are only as good as the signal set. A silent logic inversion in a clean-looking diff may not be caught; the fallback questions ("what breaks if no test would catch it", "what is the revert order") still apply.
-- `pull_request_target` means the workflow runs with write permissions on `pull_request_target` events. Keep the action pinned to a tag in production, review changes to it, and never add a checkout step for PR code.
+- The workflow runs with write permissions. Pin the action to a tag in production rather than `main`, review changes to it, and never add a checkout step for PR code.
 
 ## Tests
 
