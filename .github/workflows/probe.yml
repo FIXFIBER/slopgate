@@ -1,0 +1,10 @@
+name: probe
+on:
+  workflow_dispatch:
+  pull_request_target:
+    types: [opened, synchronize]
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "runner is alive"
