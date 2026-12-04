@@ -1,7 +1,7 @@
 name: Slopgate
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   issue_comment:
     types: [created]
@@ -14,10 +14,10 @@ permissions:
 jobs:
   # Asks the questions when a PR opens or changes.
   gate:
-    if: github.event_name == 'pull_request_target'
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      # Only the base branch is checked out. PR code is never fetched or run; the
+      # Only the base branch is checked out. PR code is never fetched or run — the
       # diff is read over the API inside index.js.
       - uses: actions/checkout@v4
         with:
@@ -28,8 +28,7 @@ jobs:
           INPUT_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
 
-  # Judges the answers when the author replies. index.js ignores comments that are
-  # not on a PR and do not carry the answer marker.
+  # Judges the answers when the author replies.
   answers:
     if: github.event_name == 'issue_comment'
     runs-on: ubuntu-latest

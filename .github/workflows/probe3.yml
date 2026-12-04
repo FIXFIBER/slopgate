@@ -1,9 +1,0 @@
-name: probe3
-on:
-  pull_request:
-    types: [opened, synchronize]
-jobs:
-  a:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "pull_request runner is alive"

@@ -1,12 +1,14 @@
-# Drop this at .github/workflows/slopgate.yml and turn on the "slopgate" check
-# in branch protection. That is the whole install.
+# Drop this at .github/workflows/slopgate.yml and make the "slopgate" check
+# required in branch protection. That is the whole install.
+#
+# pull_request works on any repo. It also sees PRs from forks, but a fork's token is
+# read-only, so the bot cannot post there — use the same file with
+# `pull_request_target` if you need fork PRs gated, and keep the checkout pinned to
+# the base SHA as it is here (PR code is never fetched or executed).
 name: Slopgate
 
 on:
-  # pull_request_target, not pull_request: this action only reads the diff over the
-  # API and never checks out or runs the PR's code, so it is safe here — and it means
-  # the gate also works on pull requests from forks.
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   issue_comment:
     types: [created]
@@ -17,12 +19,31 @@ permissions:
   checks: write
 
 jobs:
+  # Asks the questions when a PR opens or changes.
   gate:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    if: >
-      github.event_name == 'pull_request_target' ||
-      (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
     steps:
-      - uses: FIXFIBER/slopgate@main
+      # Only the base branch is checked out. PR code is never fetched or run — the
+      # diff is read over the API inside index.js.
+      - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - run: node index.js
+        env:
+          INPUT_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Judges the answers when the author replies.
+  answers:
+    if: github.event_name == 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node index.js
+        env:
+          INPUT_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
