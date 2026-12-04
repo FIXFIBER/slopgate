@@ -1,0 +1,22 @@
+name: Slopgate
+description: Blocks the merge until the PR author can answer three questions drawn from the diff.
+author: FIXFIBER
+branding:
+  icon: shield
+  color: red
+inputs:
+  token:
+    description: A token with pull-requests:write and checks:write.
+    required: true
+    default: ${{ github.token }}
+  min-risk:
+    description: PRs scoring below this (0-100) pass without questions.
+    required: false
+    default: '1'
+  questions:
+    description: How many questions to ask.
+    required: false
+    default: '3'
+runs:
+  using: node20
+  main: index.js

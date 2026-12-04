@@ -1,0 +1,28 @@
+# Drop this at .github/workflows/slopgate.yml and turn on the "slopgate" check
+# in branch protection. That is the whole install.
+name: Slopgate
+
+on:
+  # pull_request_target, not pull_request: this action only reads the diff over the
+  # API and never checks out or runs the PR's code, so it is safe here — and it means
+  # the gate also works on pull requests from forks.
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  pull-requests: write
+  checks: write
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    if: >
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
+    steps:
+      - uses: FIXFIBER/slopgate@main
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}

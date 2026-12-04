@@ -1,0 +1,1 @@
+{"name":"slopgate","version":"0.1.0","private":false,"license":"MIT","bin":{"slopgate":"./cli.js"},"scripts":{"test":"node test/run.cjs","demo":"node cli.js demo"},"engines":{"node":">=18"},"description":"A merge gate that quizzes the PR author. Blocks merge until they can defend the change."}
