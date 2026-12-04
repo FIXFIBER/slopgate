@@ -1,11 +1,6 @@
-# Drop this at .github/workflows/slopgate.yml and turn on the "slopgate" check
-# in branch protection. That is the whole install.
 name: Slopgate
 
 on:
-  # pull_request_target, not pull_request: this action only reads the diff over the
-  # API and never checks out or runs the PR's code, so it is safe here — and it means
-  # the gate also works on pull requests from forks.
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review]
   issue_comment:
@@ -23,9 +18,14 @@ jobs:
       github.event_name == 'pull_request_target' ||
       (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
     steps:
-      # ./ resolves to the action at the root of this repository, on the default
-      # branch. If you copied this file into your own repo, replace it with
-      #   uses: FIXFIBER/slopgate@v1
-      - uses: ./
+      # Only the base branch is checked out. The PR's code is never fetched and never
+      # run — the diff is read over the API inside index.js.
+      - uses: actions/checkout@v4
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - run: node index.js
+        env:
+          INPUT_TOKEN: ${{ github.token }}
+          INPUT_MIN_RISK: '1'
+          GITHUB_TOKEN: ${{ github.token }}
