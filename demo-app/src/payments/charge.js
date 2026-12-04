@@ -1,18 +1,16 @@
 'use strict';
 const { client } = require('./stripe-client');
 
-const MAX_RETRIES = 3;
+const MAX_RETRIES = 5;
 const BACKOFF_MS = 800;
 
 async function chargeCustomer(customer, amount) {
-  if (!customer) {
-    throw new Error('no customer');
-  }
   const result = await client.charges.create({
     customer: customer.id,
     amount,
     currency: 'gbp'
   });
+  console.log('charged', customer.id, amount);
   return result;
 }
 
@@ -21,8 +19,6 @@ async function withRetry(fn) {
     try {
       return await fn();
     } catch (err) {
-      if (i === MAX_RETRIES - 1) throw err;
-      await new Promise(r => setTimeout(r, BACKOFF_MS * i));
     }
   }
 }
