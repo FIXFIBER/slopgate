@@ -12,20 +12,32 @@ permissions:
   checks: write
 
 jobs:
+  # Asks the questions when a PR opens or changes.
   gate:
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
-    if: >
-      github.event_name == 'pull_request_target' ||
-      (github.event.issue.pull_request && contains(github.event.comment.body, 'slopgate:answers'))
     steps:
-      # Only the base branch is checked out. The PR's code is never fetched and never
-      # run — the diff is read over the API inside index.js.
+      # Only the base branch is checked out. PR code is never fetched or run; the
+      # diff is read over the API inside index.js.
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          ref: ${{ github.event.pull_request.base.sha }}
           persist-credentials: false
       - run: node index.js
         env:
           INPUT_TOKEN: ${{ github.token }}
-          INPUT_MIN_RISK: '1'
+          GITHUB_TOKEN: ${{ github.token }}
+
+  # Judges the answers when the author replies. index.js ignores comments that are
+  # not on a PR and do not carry the answer marker.
+  answers:
+    if: github.event_name == 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node index.js
+        env:
+          INPUT_TOKEN: ${{ github.token }}
           GITHUB_TOKEN: ${{ github.token }}
